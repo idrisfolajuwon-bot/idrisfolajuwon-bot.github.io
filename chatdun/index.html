@@ -3142,5 +3142,50 @@ document.querySelectorAll('[data-hub-tab]').forEach(function(button){button.addE
 })();
 </script>
 
+
+<!-- CHATDUN ROOM EXPERIENCE: smooth transitions and deliberate swipe navigation -->
+<style id="chatdun-room-experience">
+/* Give each destination the feel of a distinct, calm workspace. */
+#homeHub,.tab-screen,.main,.sidebar{ -webkit-tap-highlight-color:transparent; }
+#homeHub,.tab-screen{overscroll-behavior:contain;touch-action:pan-y;}
+.tab-screen:not(.hidden){animation:cdRoomEnter .24s cubic-bezier(.2,.75,.25,1) both;}
+#homeHub:not(.hidden){animation:cdRoomEnter .24s cubic-bezier(.2,.75,.25,1) both;}
+.navitem,.cd-rail-item,.hub-mobile-item,.navitem button{transition:background .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;}
+.navitem:active,.cd-rail-item:active,.hub-mobile-item:active{transform:scale(.97);}
+.tab-content{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;}
+@keyframes cdRoomEnter{from{opacity:.72;transform:translateX(9px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.tab-screen:not(.hidden),#homeHub:not(.hidden){animation:none!important}*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<script id="chatdun-room-gestures">
+(function(){
+  if(window.__chatdunRoomGesturesInstalled)return;
+  window.__chatdunRoomGesturesInstalled=true;
+  const rooms=['home','chats','ai','arena','updates','contacts','calls','profile'];
+  const go=(room)=>{
+    if(room==='home'){if(window.chatdunShowHome)window.chatdunShowHome();return;}
+    if(window.chatdunNavigate)window.chatdunNavigate(room);
+  };
+  let startX=0,startY=0,startAt=0,eligible=false;
+  const ignored='input,textarea,select,button,a,[contenteditable="true"],.messages,.chatlist,.composer,.sidebar,.cd-rail-nav,.bottomnav,.hub-mobile-nav';
+  document.addEventListener('touchstart',e=>{
+    const t=e.changedTouches&&e.changedTouches[0];
+    if(!t)return;
+    const surface=e.target.closest('#homeHub,.tab-screen');
+    eligible=!!surface&&!e.target.closest(ignored)&&!surface.classList.contains('hidden');
+    startX=t.clientX;startY=t.clientY;startAt=Date.now();
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!eligible)return;
+    eligible=false;
+    const t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+    const dx=t.clientX-startX,dy=t.clientY-startY;
+    if(Math.abs(dx)<88||Math.abs(dx)<Math.abs(dy)*1.35||Date.now()-startAt>850)return;
+    const current=(window.chatdunCurrentRoom&&window.chatdunCurrentRoom())||document.querySelector('.navitem.active')?.dataset.tab||'home';
+    const index=rooms.indexOf(current);if(index<0)return;
+    const next=rooms[index+(dx<0?1:-1)];if(next)go(next);
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{eligible=false;},{passive:true});
+})();
+</script>
 </body>
 </html>
