@@ -2407,6 +2407,9 @@ function switchTab(tab){
   if(tab==='contacts')$('app').classList.remove('chat-open');
   if(tab==='updates')loadStatuses();
 }
+// Expose safe navigation bridges for the phone navigation scripts outside this module.
+window.chatdunNavigate = switchTab;
+window.chatdunShowHome = showMenuHome;
 document.querySelectorAll('.navitem').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 document.querySelectorAll('[data-hub-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.hubTab)));
 $('hubProfile').addEventListener('click',()=>$('profileBtn').click());
@@ -3084,8 +3087,8 @@ document.addEventListener('click',function(event){
 },true);
 </script>
 <script id="chatdun-phone-navigation">
-document.querySelectorAll('[data-hub-mobile]').forEach(function(button){button.addEventListener('click',function(){var target=button.getAttribute('data-hub-mobile');document.querySelectorAll('.hub-mobile-item').forEach(function(item){item.classList.toggle('active',item===button)});if(target==='home'){showMenuHome();return}switchTab(target)})});
-document.querySelectorAll('[data-hub-tab]').forEach(function(button){button.addEventListener('click',function(){var target=button.getAttribute('data-hub-tab');document.querySelectorAll('.hub-mobile-item').forEach(function(item){item.classList.toggle('active',item.getAttribute('data-hub-mobile')===target)});switchTab(target)})});
+document.querySelectorAll('[data-hub-mobile]').forEach(function(button){button.addEventListener('click',function(){var target=button.getAttribute('data-hub-mobile');document.querySelectorAll('.hub-mobile-item').forEach(function(item){item.classList.toggle('active',item===button)});if(target==='home'){if(window.chatdunShowHome)window.chatdunShowHome();return}if(window.chatdunNavigate)window.chatdunNavigate(target)})});
+document.querySelectorAll('[data-hub-tab]').forEach(function(button){button.addEventListener('click',function(){var target=button.getAttribute('data-hub-tab');document.querySelectorAll('.hub-mobile-item').forEach(function(item){item.classList.toggle('active',item.getAttribute('data-hub-mobile')===target)});if(window.chatdunNavigate)window.chatdunNavigate(target)})});
 </script>
 
 <script id="chatdun-lovable-shell-nav">
