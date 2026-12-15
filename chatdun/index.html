@@ -264,6 +264,14 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
   "featureList":["Private conversations","Group communities","Photo and video messages","Voice notes","Audio and video calls","Online presence and typing indicators","Read receipts","24-hour moments"]
 }
 </script>
+<style>
+.auth-divider{display:flex;align-items:center;gap:10px;margin:16px 0;color:#8494a9;font-size:9px;font-weight:800;letter-spacing:1.5px}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#ffffff18}
+.authfield small{font-size:9px;color:#8190a4;font-weight:500}
+.authsecondary{width:100%;margin-top:9px;border:1px solid #ffffff20;border-radius:12px;padding:11px;background:#ffffff08;color:#dbe7f5;font:700 11px 'DM Sans',sans-serif}
+.authsecondary:hover{border-color:#b8f7df66}
+#phoneVerifyForm[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <button id="chatdunInstallBtn" type="button" aria-label="Install CHATDUN">＋ Install CHATDUN</button>
@@ -284,6 +292,19 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
     <label class="authfield"><span>Password</span><input id="authPassword" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"></label>
     <button class="authsubmit" id="authSubmit" type="submit">Sign in securely ↗</button>
    </form>
+   <div class="auth-divider"><span>OR SIGN IN WITH PHONE</span></div>
+   <form id="phoneAuthForm">
+    <label class="authfield"><span>Phone number</span><input id="phoneNumber" type="tel" autocomplete="tel" required placeholder="+234 801 234 5678"></label>
+    <label class="authfield"><span>Display name <small>(new accounts only)</small></span><input id="phoneDisplay" maxlength="40" autocomplete="name" placeholder="Your name"></label>
+    <label class="authfield"><span>Username <small>(new accounts only)</small></span><input id="phoneUsername" maxlength="20" autocomplete="username" placeholder="your_username"></label>
+    <button class="authsubmit" id="phoneSend" type="submit">Send verification code ↗</button>
+   </form>
+   <form id="phoneVerifyForm" hidden>
+    <label class="authfield"><span>6-digit verification code</span><input id="phoneCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required placeholder="123456"></label>
+    <button class="authsubmit" id="phoneVerify" type="submit">Verify and sign in ↗</button>
+    <button class="authsecondary" id="phoneChange" type="button">Use a different number</button>
+   </form>
+   <button class="authsecondary" id="googleSignIn" type="button">Continue with Google</button>
    <div class="authnotice" id="authNotice" role="status" aria-live="polite"></div>
    <div class="authswitch"><span id="authSwitchText">New to CHATDUN?</span> <button id="authSwitch" type="button">Create an account</button></div>
   </section>
@@ -457,8 +478,8 @@ function safeText(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 async function ensureProfile(user){
  let {data,error}=await sb.from('chatdun_profiles').select('*').eq('id',user.id).maybeSingle();
  if(error)throw error;if(data){currentProfile=data;return data}
- const display=(user.user_metadata?.display_name||user.email?.split('@')[0]||'Member').slice(0,40);
- let base=(user.user_metadata?.username||display.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,14)||'member').toLowerCase();
+ const display=(user.user_metadata?.display_name||user.user_metadata?.full_name||user.user_metadata?.name||user.email?.split('@')[0]||'Member').slice(0,40);
+ let base=(user.user_metadata?.username||user.user_metadata?.preferred_username||display.toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,14)||'member').toLowerCase();
  let username=base;
  for(let n=0;n<4;n++){const {data:created,error:insertError}=await sb.from('chatdun_profiles').insert({id:user.id,username,display_name:display}).select().single();if(!insertError){currentProfile=created;return created}if(!String(insertError.message).toLowerCase().includes('duplicate'))throw insertError;username=base.slice(0,14)+'_'+Math.random().toString(36).slice(2,6)}
  throw new Error('Could not create your username. Please try signing in again.')
@@ -482,6 +503,57 @@ async function authenticate(){
  finally{$('#authSubmit').disabled=false;$('#authSubmit').textContent=authMode==='signup'?'Create my account ↗':'Sign in securely ↗'}
 }
 $('#authForm').addEventListener('submit',e=>{e.preventDefault();authenticate()});
+let pendingPhone='';
+function normalizePhone(value){
+ const v=String(value||'').trim().replace(/[\\s()-]/g,'');
+ if(v.startsWith('00'))return '+'+v.slice(2);
+ if(v.startsWith('+'))return v;
+ if(v.startsWith('0'))return '+234'+v.slice(1);
+ if(v.startsWith('234'))return '+'+v;
+ return '+'+v;
+}
+function validPhone(phone){return /^\\+[0-9]{8,15}$/.test(phone)}
+$('#phoneAuthForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const phone=normalizePhone($('#phoneNumber').value);
+ const display=$('#phoneDisplay').value.trim();
+ const username=$('#phoneUsername').value.trim().toLowerCase();
+ if(!validPhone(phone)){notice('Enter a valid phone number, including country code.',true);return}
+ if(display.length>40){notice('Your display name is too long.',true);return}
+ if(username&&!/^[a-z0-9_]{3,20}$/.test(username)){notice('Username must be 3–20 characters: letters, numbers or underscores.',true);return}
+ const button=$('#phoneSend');button.disabled=true;button.textContent='Sending code…';
+ try{
+  const {error}=await sb.auth.signInWithOtp({phone,options:{data:{display_name:display,username}}});
+  if(error)throw error;
+  pendingPhone=phone;$('#phoneNumber').value=phone;$('#phoneAuthForm').hidden=true;$('#phoneVerifyForm').hidden=false;$('#phoneCode').focus();
+  notice('A verification code was sent to '+phone+'.');
+ }catch(error){notice(error?.message||'Could not send the verification code. Please try again.',true)}
+ finally{button.disabled=false;button.textContent='Send verification code ↗'}
+});
+$('#phoneVerifyForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const token=$('#phoneCode').value.trim();
+ if(!/^\\d{6}$/.test(token)){notice('Enter the 6-digit verification code.',true);return}
+ const button=$('#phoneVerify');button.disabled=true;button.textContent='Verifying…';
+ try{
+  const {data,error}=await sb.auth.verifyOtp({phone:pendingPhone,token,type:'sms'});
+  if(error)throw error;
+  currentUser=data.user||data.session?.user||null;
+  if(!currentUser)throw new Error('Verification completed but no account session was returned.');
+  await ensureProfile(currentUser);await enterApp();
+ }catch(error){notice(error?.message||'The code could not be verified. Please try again.',true)}
+ finally{button.disabled=false;button.textContent='Verify and sign in ↗'}
+});
+$('#phoneChange').addEventListener('click',()=>{
+ pendingPhone='';$('#phoneCode').value='';$('#phoneVerifyForm').hidden=true;$('#phoneAuthForm').hidden=false;notice('');
+});
+$('#googleSignIn').addEventListener('click',async()=>{
+ const button=$('#googleSignIn');button.disabled=true;button.textContent='Connecting to Google…';
+ try{
+  const {error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname+location.search}});
+  if(error)throw error;
+ }catch(error){notice(error?.message||'Google sign-in could not start. Please try again.',true);button.disabled=false;button.textContent='Continue with Google'}
+});
 function initials(p){return (p?.display_name||p?.username||'CD').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()}
 function applyAvatar(el,profile,fallback='CD'){
  if(!el)return;
