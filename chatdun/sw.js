@@ -1,26 +1,5 @@
-const CACHE_NAME = 'chatdun-shell-v2';
-const SHELL = ['./', './manifest.webmanifest', './icon.svg'];
-
-self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
-});
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key.startsWith('chatdun-shell-') && key !== CACHE_NAME).map(key => caches.delete(key))
-  )).then(() => self.clients.claim()));
-});
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then(response => {
-      if (response && response.ok) caches.open(CACHE_NAME).then(cache => cache.put('./', response.clone()));
-      return response;
-    }).catch(() => caches.match('./')));
-    return;
-  }
-  const url = new URL(request.url);
-  if (url.pathname.endsWith('/manifest.webmanifest') || url.pathname.endsWith('/icon.svg')) {
-    event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
-  }
-});
+const CACHE_NAME='chatdun-welcome-v1';
+const SHELL=['./','./manifest.webmanifest','./icon.svg'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('chatdun-welcome-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;if(r.mode==='navigate'){e.respondWith(fetch(r).then(res=>{if(res&&res.ok)caches.open(CACHE_NAME).then(c=>c.put('./',res.clone()));return res}).catch(()=>caches.match('./')));}});
