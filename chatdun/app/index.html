@@ -273,6 +273,21 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 #idrisAiComposer button:disabled{opacity:.5;cursor:wait}
 @media(max-width:720px){.idris-ai-entry{margin:0 10px 10px;width:calc(100% - 20px)}#idrisAiMessages .message{max-width:92%}.ai-welcome{padding:22px 16px}}
 
+
+/* Studio-to-CHATDUN reviewed draft handoff */
+.studio-transfer-overlay{position:fixed;inset:0;z-index:280;display:none;place-items:center;padding:16px;background:#03070ddd;backdrop-filter:blur(16px)}
+.studio-transfer-overlay.open{display:grid}
+.studio-transfer-panel{width:min(560px,100%);max-height:min(88dvh,760px);overflow:auto;padding:22px;border:1px solid #b8f7df30;border-radius:24px;background:linear-gradient(145deg,#142131,#0b121d);box-shadow:0 30px 100px #000a}
+.studio-transfer-panel h2{font:800 21px Manrope;margin:0 0 7px}
+.studio-transfer-panel p{font-size:11px;color:#9aabba;line-height:1.65}
+.studio-transfer-panel label{display:block;margin:14px 0 7px;font-size:10px;color:#b8f7df;font-weight:800}
+.studio-transfer-panel select,.studio-transfer-panel textarea{width:100%;border:1px solid #ffffff20;border-radius:12px;background:#080e17;color:#f3f6fb;padding:12px;font:11px/1.6 'DM Sans',sans-serif}
+.studio-transfer-panel textarea{min-height:180px;resize:vertical}
+.studio-transfer-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:13px;flex-wrap:wrap}
+.studio-transfer-actions button{border-radius:12px;padding:10px 14px;font-size:10px;font-weight:800}
+.studio-transfer-cancel{border:1px solid #ffffff20;background:#ffffff08;color:#dce6f2}
+.studio-transfer-use{border:0;background:linear-gradient(140deg,#d5fff0,#89dfc6);color:#09231d}
+
 </style>
 <style>
 #chatdunInstallBtn{position:fixed;right:18px;bottom:18px;z-index:9999;border:1px solid #b8f7df55;border-radius:999px;padding:12px 17px;background:#b8f7df;color:#09231d;font:800 12px 'DM Sans',sans-serif;box-shadow:0 10px 32px #0008;display:none}
@@ -424,6 +439,21 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 </main>
 </div>
 <nav class="mobilebar" id="mobilebar"><button class="active" data-view="chats"><span data-icon="chats"></span>Chats</button><button data-view="circles"><span data-icon="circles"></span>Circles</button><button data-view="moments"><span data-icon="moments"></span>Moments</button><button data-view="people"><span data-icon="people"></span>People</button><button data-view="settings"><span data-icon="settings"></span>More</button></nav>
+<div class="studio-transfer-overlay" id="studioTransferDialog" role="dialog" aria-modal="true" aria-labelledby="studioTransferTitle">
+ <div class="studio-transfer-panel">
+  <div class="eyebrow">IDRIS AI STUDIO → CHATDUN</div>
+  <h2 id="studioTransferTitle">Review your AI draft</h2>
+  <p>This response is ready to move into a CHATDUN conversation. Choose where it belongs and review the text. Nothing is sent until you press Send in the chat.</p>
+  <label for="studioTransferConversation">Choose a conversation</label>
+  <select id="studioTransferConversation"><option value="">Loading conversations…</option></select>
+  <label for="studioTransferText">Editable message draft</label>
+  <textarea id="studioTransferText" maxlength="30000" spellcheck="true"></textarea>
+  <div class="studio-transfer-actions">
+   <button type="button" class="studio-transfer-cancel" id="studioTransferDiscard">Discard draft</button>
+   <button type="button" class="studio-transfer-use" id="studioTransferUse">Open as draft</button>
+  </div>
+ </div>
+</div>
 <div class="toast" id="toast"></div>
 <div class="call-overlay" id="callOverlay" role="dialog" aria-modal="true" aria-label="CHATDUN call">
  <div class="call-card">
@@ -880,7 +910,7 @@ async function enterApp(){
  document.body.classList.add('chatdun-ready');$('#authGate').style.display='none';$('.app').style.display='';$('#mobilebar').style.display='';setAppIdentity();
  $('#chatname').textContent='Choose a conversation';$('#chatstatus').textContent='Your messages will appear here';$('#chatavatar').textContent='CD';
  $('#messages').innerHTML='<div class="day">YOUR CHATDUN SPACE</div><div class="chat-empty">Choose a conversation to start messaging.</div>';
- await loadPrivacySettings();await setupGlobalPresence();await subscribeIncomingCalls();await loadConversationList();await loadCircles();await loadMoments();renderPeople();
+ await loadPrivacySettings();await setupGlobalPresence();await subscribeIncomingCalls();await loadConversationList();checkStudioTransfer();await loadCircles();await loadMoments();renderPeople();
  if(innerWidth<=720){$('#inbox').classList.add('mobileactive');$('#workspace').classList.remove('mobileactive')}
 }
 function addPersonButton(conversation,other,last){
@@ -996,6 +1026,38 @@ async function savePrivacySettings(){
 $('#privacyOnline').addEventListener('click',()=>{activePrivacy.show_online=$('#privacyOnline').classList.contains('on');savePrivacySettings()});
 $('#privacyRead').addEventListener('click',()=>{activePrivacy.read_receipts=$('#privacyRead').classList.contains('on');savePrivacySettings()});
 
+
+
+/* Receive a reviewed IDRIS AI Studio handoff. Never auto-send. */
+function checkStudioTransfer(){
+ let payload=null;
+ try{payload=JSON.parse(localStorage.getItem('idris-ai-studio-to-chatdun-v1')||'null')}catch{}
+ if(!payload||payload.source!=='idris-ai-studio'||typeof payload.text!=='string'||!payload.text.trim())return;
+ const select=$('#studioTransferConversation');select.replaceChildren();
+ const rows=[...$('#list').querySelectorAll('button.person[data-real="1"]')];
+ if(!rows.length){const option=document.createElement('option');option.value='';option.textContent='Create or open a CHATDUN conversation first';select.append(option)}
+ else rows.forEach(row=>{const option=document.createElement('option');option.value=row.dataset.id;option.textContent=row.querySelector('.personcopy strong')?.textContent||'CHATDUN conversation';select.append(option)});
+ $('#studioTransferText').value=payload.text.slice(0,30000);
+ $('#studioTransferDialog').classList.add('open');
+ $('#studioTransferUse').disabled=!rows.length;
+}
+$('#studioTransferDiscard').addEventListener('click',()=>{
+ try{localStorage.removeItem('idris-ai-studio-to-chatdun-v1')}catch{}
+ $('#studioTransferDialog').classList.remove('open');
+});
+$('#studioTransferUse').addEventListener('click',async()=>{
+ const id=$('#studioTransferConversation').value,text=$('#studioTransferText').value.trim(),button=$('#studioTransferUse');
+ if(!id||!text){notify('Choose a conversation and review the draft first.');return}
+ button.disabled=true;button.textContent='Opening…';
+ try{
+  $('#studioTransferDialog').classList.remove('open');setView('chats');
+  await openRealConversation(id);
+  $('#message').value=text;$('#message').focus();
+  try{localStorage.removeItem('idris-ai-studio-to-chatdun-v1')}catch{}
+  notify('Draft opened. Review it, then press Send when you are ready.');
+ }catch(error){$('#studioTransferDialog').classList.add('open');notify('Could not open that conversation: '+(error?.message||'Please try again.'))}
+ finally{button.disabled=false;button.textContent='Open as draft'}
+});
 
 /* Native IDRIS AI conversation — authenticated gateway + per-user saved history. */
 let aiConversationId=null,aiConversationSaved=false,aiMessages=[],aiLoaded=false,aiBusy=false,aiLoadRun=0;
