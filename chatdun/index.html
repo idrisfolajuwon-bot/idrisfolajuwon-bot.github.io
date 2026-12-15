@@ -505,14 +505,14 @@ async function authenticate(){
 $('#authForm').addEventListener('submit',e=>{e.preventDefault();authenticate()});
 let pendingPhone='';
 function normalizePhone(value){
- const v=String(value||'').trim().replace(/[\\s()-]/g,'');
+ const v=String(value||'').trim().replace(/[\s()-]/g,'');
  if(v.startsWith('00'))return '+'+v.slice(2);
  if(v.startsWith('+'))return v;
  if(v.startsWith('0'))return '+234'+v.slice(1);
  if(v.startsWith('234'))return '+'+v;
  return '+'+v;
 }
-function validPhone(phone){return /^\\+[0-9]{8,15}$/.test(phone)}
+function validPhone(phone){return /^\+[0-9]{8,15}$/.test(phone)}
 $('#phoneAuthForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const phone=normalizePhone($('#phoneNumber').value);
@@ -533,7 +533,7 @@ $('#phoneAuthForm').addEventListener('submit',async e=>{
 $('#phoneVerifyForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const token=$('#phoneCode').value.trim();
- if(!/^\\d{6}$/.test(token)){notice('Enter the 6-digit verification code.',true);return}
+ if(!/^\d{6}$/.test(token)){notice('Enter the 6-digit verification code.',true);return}
  const button=$('#phoneVerify');button.disabled=true;button.textContent='Verifying…';
  try{
   const {data,error}=await sb.auth.verifyOtp({phone:pendingPhone,token,type:'sms'});
