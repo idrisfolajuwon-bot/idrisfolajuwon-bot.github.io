@@ -520,7 +520,7 @@ function setView(next){
 all('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 all('.person').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.id)));
 one('#idrisAiEntry').addEventListener('click',()=>openIdrisAI().catch(error=>notify('Could not open IDRIS AI: '+(error?.message||'Please try again.'))));
-one('#idrisAiBack').addEventListener('click',()=>setView('chats'));
+one('#idrisAiBack').addEventListener('click',()=>{one('#idrisAiEntry').classList.remove('active');setView('chats')});
 // Legacy preview composer disabled; the authenticated Supabase handler owns message sending.
 one('#back').addEventListener('click',()=>{one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')});
 one('#search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();all('.person').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?'flex':'none')});
@@ -1153,6 +1153,7 @@ $('#idrisAiComposer').addEventListener('submit',async event=>{
 });
 
 async function openRealConversation(id){
+ $('#idrisAiEntry').classList.remove('active');
  const run=++conversationOpenRun;currentConversation=id;seen.clear();
  const previousChannel=liveChannel;liveChannel=null;if(previousChannel)await sb.removeChannel(previousChannel);
  if(run!==conversationOpenRun||currentConversation!==id)return;
