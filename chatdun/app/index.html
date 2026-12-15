@@ -246,6 +246,33 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 #callClose{font-size:18px}
 @media(max-width:720px){.chathead{gap:7px}.chathead .ico{width:34px;height:34px;flex-basis:34px}.chat-media{width:min(78vw,330px);max-height:300px}}
 
+
+/* IDRIS AI — native CHATDUN assistant */
+.idris-ai-entry{width:calc(100% - 18px);margin:0 9px 12px;padding:11px 10px;display:flex;align-items:center;gap:11px;text-align:left;border:1px solid #b8f7df30;border-radius:18px;background:linear-gradient(100deg,#b8f7df12,#8caeff08);color:var(--white);cursor:pointer}
+.idris-ai-entry:hover,.idris-ai-entry.active{border-color:#b8f7df65;background:linear-gradient(100deg,#b8f7df1c,#8caeff12)}
+.idris-ai-avatar{background:linear-gradient(145deg,#d9fff1,#8ce7ce)!important;color:#09231d!important;font-weight:900!important;box-shadow:0 0 24px #8ce7ce22}
+.idris-ai-entry .personcopy strong{display:block;font-size:11px;font-weight:900}
+.idris-ai-entry .personcopy p{margin:5px 0 0;color:#9aabba;font-size:10px}
+.idris-ai-entry .personmeta{color:var(--mint);font-size:9px;font-weight:800}
+.idris-ai-entry .ai-spark{font-size:17px}
+.idris-ai-view .chathead{border-bottom-color:#b8f7df20}
+.idris-ai-view .chatperson small{color:var(--mint)}
+#idrisAiMessages{gap:15px}
+#idrisAiMessages .message{max-width:min(82%,680px)}
+#idrisAiMessages .bubble{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-welcome{max-width:520px;margin:auto;padding:26px 22px;text-align:center;border:1px solid #b8f7df20;border-radius:24px;background:linear-gradient(145deg,#172a32,#111b28)}
+.ai-welcome-mark{width:58px;height:58px;margin:0 auto 17px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#d9fff1,#8ce7ce);color:#09231d;font-size:27px;font-weight:900;box-shadow:0 0 42px #8ce7ce22}
+.ai-welcome h2{font:800 22px Manrope;margin:0 0 9px;letter-spacing:-.7px}
+.ai-welcome p{font-size:11px;line-height:1.8;color:#a4b3c4;margin:0}
+.ai-welcome small{display:block;margin-top:14px;color:#b8f7df;font-size:9px}
+.ai-thinking{color:#b8f7df;font-size:10px;padding:4px 8px}
+.ai-sources{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.ai-sources a{font-size:9px;color:#b8f7df;text-decoration:none;border:1px solid #b8f7df28;border-radius:20px;padding:5px 8px}
+.ai-sources a:hover{background:#b8f7df12}
+#idrisAiComposer input{font-size:12px}
+#idrisAiComposer button:disabled{opacity:.5;cursor:wait}
+@media(max-width:720px){.idris-ai-entry{margin:0 10px 10px;width:calc(100% - 20px)}#idrisAiMessages .message{max-width:92%}.ai-welcome{padding:22px 16px}}
+
 </style>
 <style>
 #chatdunInstallBtn{position:fixed;right:18px;bottom:18px;z-index:9999;border:1px solid #b8f7df55;border-radius:999px;padding:12px 17px;background:#b8f7df;color:#09231d;font:800 12px 'DM Sans',sans-serif;box-shadow:0 10px 32px #0008;display:none}
@@ -321,6 +348,11 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
 </aside>
 <aside class="inbox mobileactive" id="inbox">
  <div class="inboxhead"><div class="brandrow"><div class="brandmini">c.</div><div class="brandname">CHATDUN<small>BY I D LABS</small></div></div><div class="eyebrow">YOUR SPACE, REIMAGINED</div><h1 id="inboxtitle">Conversations<span class="mint">.</span></h1><div class="sub" id="inboxsub">Good conversations start here.</div><label class="searchbox"><span data-icon="search"></span><input id="search" placeholder="Search people or messages"></label></div>
+ <button type="button" class="idris-ai-entry" id="idrisAiEntry" aria-label="Open IDRIS AI assistant">
+  <div class="avatar idris-ai-avatar"><span class="ai-spark">✦</span></div>
+  <div class="personcopy"><strong>IDRIS AI</strong><p>Your AI assistant · Ask anything</p></div>
+  <div class="personmeta"><span>AI</span></div>
+ </button>
  <div class="inboxfilters" id="filters"><button class="filter active" data-filter="all">All</button><button class="filter" data-filter="unread">Unread</button><button class="filter" data-filter="groups">Groups</button></div>
  <div class="list" id="list"><div class="listlabel">RECENT</div>
   <button class="person active" data-id="maya"><div class="avatar online">MJ</div><div class="personcopy"><strong>Maya Johnson</strong><p>That sounds like a plan! ✨</p></div><div class="personmeta"><span>2m</span><span class="unread">2</span></div></button>
@@ -338,6 +370,24 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
   <div class="chathead"><button class="ico back" id="back" aria-label="Back" data-icon="back"></button><div class="avatar online" id="chatavatar">MJ</div><div class="chatperson"><strong id="chatname">Maya Johnson</strong><small id="chatstatus">● Available now</small></div><div class="grow"></div><button class="ico" id="callAudio" type="button" aria-label="Start audio call" title="Audio call" data-icon="calls" hidden></button><button class="ico" id="callVideo" type="button" aria-label="Start video call" title="Video call" data-icon="video" hidden></button><button class="ico" id="groupManage" type="button" aria-label="Manage group" title="Group members" data-icon="people" hidden></button><button class="ico" id="chatSafety" type="button" aria-label="Privacy and safety" title="Privacy and safety" data-icon="lock" hidden></button></div>
   <div class="messages" id="messages"><div class="day">TODAY · RECENTLY</div></div>
   <div class="composerarea" id="composerArea"><div class="reply" id="reply"></div><form class="composer" id="composer"><button type="button" class="ico" id="attach" data-icon="plus" aria-label="Choose a photo"></button><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden><input id="message" autocomplete="off" placeholder="Write something meaningful…"><button type="button" class="ico voice-btn" id="voiceBtn" aria-label="Record voice message">●</button><button class="send" aria-label="Send" type="submit"><span data-icon="send"></span></button></form><div class="recording-status" id="recordingStatus" aria-live="polite"></div><div class="hint">Enter to send · Use the mic for a voice note</div></div>
+ </section>
+ <section class="view chat idris-ai-view" id="view-idris-ai">
+  <div class="chathead">
+   <button class="ico back" id="idrisAiBack" type="button" aria-label="Back to conversations" data-icon="back"></button>
+   <div class="avatar idris-ai-avatar">✦</div>
+   <div class="chatperson"><strong>IDRIS AI</strong><small id="idrisAiStatus">Your assistant inside CHATDUN</small></div>
+   <div class="grow"></div><span class="realbadge">BY I D LABS</span>
+  </div>
+  <div class="messages" id="idrisAiMessages" aria-live="polite" aria-label="IDRIS AI conversation">
+   <div class="ai-welcome"><div class="ai-welcome-mark">✦</div><h2>Meet IDRIS AI</h2><p>Your AI assistant is now part of CHATDUN. Ask questions, understand difficult topics, develop ideas, or get help with your work.</p><small>Your AI conversation is saved to your CHATDUN account.</small></div>
+  </div>
+  <div class="composerarea">
+   <form class="composer" id="idrisAiComposer">
+    <input id="idrisAiInput" maxlength="4000" autocomplete="off" placeholder="Message IDRIS AI…" aria-label="Message IDRIS AI">
+    <button class="send" id="idrisAiSend" type="submit" aria-label="Send to IDRIS AI"><span data-icon="send"></span></button>
+   </form>
+   <div class="hint">IDRIS AI can make mistakes. Check important information.</div>
+  </div>
  </section>
  <section class="view" id="view-circles">
   <div class="screen" id="circleDirectory">
@@ -421,8 +471,8 @@ function setView(next){
   if(next==='moments')loadMoments();
   const navView=next;
   document.querySelectorAll('[data-view]').forEach(button=>button.classList.toggle('active',button.dataset.view===navView));
-  const titles={chats:'Conversations.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',settings:'Your space.'};
-  const subtitles={chats:'Good conversations start here.',circles:'Find the people who get it.',moments:'A quieter way to keep up.',people:'Your connections, together.',settings:'Make CHATDUN feel like yours.'};
+  const titles={chats:'Conversations.','idris-ai':'IDRIS AI.',circles:'Your circles.',moments:'Little moments.',people:'Your people.',settings:'Your space.'};
+  const subtitles={chats:'Good conversations start here.','idris-ai':'Your AI assistant, inside CHATDUN.',circles:'Find the people who get it.',moments:'A quieter way to keep up.',people:'Your connections, together.',settings:'Make CHATDUN feel like yours.'};
   one('#inboxtitle').textContent=titles[next]||'CHATDUN';
   one('#inboxsub').textContent=subtitles[next]||'';
   one('#filters').style.display=next==='chats'?'flex':'none';
@@ -439,6 +489,8 @@ function setView(next){
 }
 all('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 all('.person').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.id)));
+one('#idrisAiEntry').addEventListener('click',()=>openIdrisAI().catch(error=>notify('Could not open IDRIS AI: '+(error?.message||'Please try again.'))));
+one('#idrisAiBack').addEventListener('click',()=>setView('chats'));
 // Legacy preview composer disabled; the authenticated Supabase handler owns message sending.
 one('#back').addEventListener('click',()=>{one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')});
 one('#search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();all('.person').forEach(b=>b.style.display=b.textContent.toLowerCase().includes(q)?'flex':'none')});
@@ -944,6 +996,100 @@ async function savePrivacySettings(){
 $('#privacyOnline').addEventListener('click',()=>{activePrivacy.show_online=$('#privacyOnline').classList.contains('on');savePrivacySettings()});
 $('#privacyRead').addEventListener('click',()=>{activePrivacy.read_receipts=$('#privacyRead').classList.contains('on');savePrivacySettings()});
 
+
+/* Native IDRIS AI conversation — authenticated gateway + per-user saved history. */
+let aiConversationId=null,aiConversationSaved=false,aiMessages=[],aiLoaded=false,aiBusy=false,aiLoadRun=0;
+function renderIdrisAI(){
+ const host=$('#idrisAiMessages');host.replaceChildren();
+ if(!aiMessages.length){
+  const welcome=document.createElement('div');welcome.className='ai-welcome';
+  const mark=document.createElement('div');mark.className='ai-welcome-mark';mark.textContent='✦';
+  const title=document.createElement('h2');title.textContent='Meet IDRIS AI';
+  const copy=document.createElement('p');copy.textContent='Your AI assistant is now part of CHATDUN. Ask questions, understand difficult topics, develop ideas, or get help with your work.';
+  const note=document.createElement('small');note.textContent='Your AI conversation is saved to your CHATDUN account.';
+  welcome.append(mark,title,copy,note);host.append(welcome);return;
+ }
+ aiMessages.forEach(message=>{
+  const mine=message.role==='user',row=document.createElement('div');row.className='message'+(mine?' mine':'');
+  if(!mine){const avatar=document.createElement('div');avatar.className='avatar idris-ai-avatar';avatar.textContent='✦';row.append(avatar)}
+  const wrap=document.createElement('div');wrap.className='bubblewrap';
+  const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=String(message.content||'');
+  const stamp=document.createElement('div');stamp.className='stamp';stamp.textContent=mine?'You':'IDRIS AI';
+  wrap.append(bubble,stamp);
+  if(!mine&&Array.isArray(message.sources)&&message.sources.length){
+   const sources=document.createElement('div');sources.className='ai-sources';
+   message.sources.slice(0,5).forEach(source=>{
+    const url=String(source?.url||source?.uri||'');const label=String(source?.title||source?.name||'Source');
+    if(!/^https:\/\//i.test(url))return;
+    const link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=label.slice(0,70);sources.append(link);
+   });
+   if(sources.childElementCount)wrap.append(sources);
+  }
+  row.append(wrap);host.append(row);
+ });
+ host.scrollTop=host.scrollHeight;
+}
+async function loadIdrisAIConversation(){
+ const run=++aiLoadRun,host=$('#idrisAiMessages');host.innerHTML='<div class="ai-thinking">Loading your IDRIS AI conversation…</div>';
+ const {data,error}=await sb.from('chatdun_ai_conversations').select('conversation_id,title,messages').eq('user_id',currentUser.id).order('updated_at',{ascending:false}).limit(1).maybeSingle();
+ if(run!==aiLoadRun)return;
+ if(error)throw error;
+ if(data){
+  aiConversationId=data.conversation_id;aiConversationSaved=true;
+  aiMessages=Array.isArray(data.messages)?data.messages.filter(m=>m&&['user','assistant'].includes(m.role)&&typeof m.content==='string').slice(-24):[];
+ }else{aiConversationId=crypto.randomUUID();aiConversationSaved=false;aiMessages=[]}
+ aiLoaded=true;renderIdrisAI();
+}
+async function saveIdrisAIConversation(){
+ if(!currentUser||!aiConversationId)return;
+ const now=new Date().toISOString(),first=aiMessages.find(m=>m.role==='user')?.content||'IDRIS AI';
+ const title=String(first).replace(/\s+/g,' ').trim().slice(0,77)||'IDRIS AI';
+ const payload={user_id:currentUser.id,conversation_id:aiConversationId,title,messages:aiMessages.slice(-24),updated_at:now};
+ let result;
+ if(aiConversationSaved){
+  result=await sb.from('chatdun_ai_conversations').update(payload).eq('user_id',currentUser.id).eq('conversation_id',aiConversationId);
+ }else{
+  result=await sb.from('chatdun_ai_conversations').insert({id:aiConversationId,...payload,created_at:now});
+  if(!result.error)aiConversationSaved=true;
+ }
+ if(result.error)throw result.error;
+}
+async function openIdrisAI(){
+ if(liveChannel){const channel=liveChannel;liveChannel=null;await sb.removeChannel(channel)}
+ currentConversation=null;activePeerId=null;activeConversationIsGroup=false;blockedPeer=false;
+ $('#idrisAiEntry').classList.add('active');setView('idris-ai');
+ if(!aiLoaded){$('#idrisAiStatus').textContent='Connecting to IDRIS AI…';try{await loadIdrisAIConversation();$('#idrisAiStatus').textContent='● Ready to help'}catch(error){$('#idrisAiStatus').textContent='Could not load saved chat';notify('IDRIS AI history could not load: '+(error?.message||'Please try again.'))}}
+ $('#idrisAiInput').focus();
+}
+$('#idrisAiComposer').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const input=$('#idrisAiInput'),prompt=input.value.trim(),button=$('#idrisAiSend');
+ if(!prompt||aiBusy||!currentUser)return;
+ if(!aiLoaded){try{await loadIdrisAIConversation()}catch(error){notify('Could not load IDRIS AI: '+(error?.message||'Please try again.'));return}}
+ aiBusy=true;button.disabled=true;input.disabled=true;$('#idrisAiStatus').textContent='● IDRIS is thinking…';
+ aiMessages.push({role:'user',content:prompt});input.value='';renderIdrisAI();
+ try{
+  try{await saveIdrisAIConversation()}catch(saveError){console.warn('[CHATDUN] IDRIS AI history save failed',saveError);notify('Your message is being sent, but history could not be saved yet.')}
+  const {data:sessionData,error:sessionError}=await sb.auth.getSession();
+  const token=sessionData?.session?.access_token;
+  if(sessionError||!token)throw new Error('Your CHATDUN session expired. Sign in again to use IDRIS AI.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+  let response,data={};
+  try{
+   response=await fetch(SB_URL+'/functions/v1/idris-ai-brain',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,'apikey':SB_KEY},body:JSON.stringify({messages:aiMessages.slice(-10).map(m=>({role:m.role,content:String(m.content||'').slice(-4000)})),stream:false}),signal:controller.signal,cache:'no-store'});
+   try{data=await response.json()}catch{data={}}
+  }finally{clearTimeout(timer)}
+  if(!response.ok||!data.reply)throw new Error(data.error||'IDRIS AI could not respond. Please try again.');
+  aiMessages.push({role:'assistant',content:String(data.reply),sources:Array.isArray(data.sources)?data.sources.slice(0,5):[]});
+  renderIdrisAI();
+  try{await saveIdrisAIConversation()}catch(saveError){console.warn('[CHATDUN] IDRIS AI reply save failed',saveError);notify('Reply received, but could not save it to your history.')}
+  $('#idrisAiStatus').textContent='● Ready to help';
+ }catch(error){
+  const message=error?.name==='AbortError'?'IDRIS AI took too long to respond. Please try again.':(error?.message||'IDRIS AI is temporarily unavailable.');
+  const row=document.createElement('div');row.className='message';const avatar=document.createElement('div');avatar.className='avatar idris-ai-avatar';avatar.textContent='✦';const wrap=document.createElement('div');wrap.className='bubblewrap';const bubble=document.createElement('div');bubble.className='bubble';bubble.textContent=message;wrap.append(bubble);row.append(avatar,wrap);$('#idrisAiMessages').append(row);$('#idrisAiMessages').scrollTop=$('#idrisAiMessages').scrollHeight;$('#idrisAiStatus').textContent='Connection issue';
+ }finally{aiBusy=false;button.disabled=false;input.disabled=false;input.focus()}
+});
+
 async function openRealConversation(id){
  const run=++conversationOpenRun;currentConversation=id;seen.clear();
  const previousChannel=liveChannel;liveChannel=null;if(previousChannel)await sb.removeChannel(previousChannel);
@@ -988,7 +1134,7 @@ async function openRealConversation(id){
 }
 
 // Delegated capture handler for dynamically-created conversation rows.
-$('#list').addEventListener('click',e=>{const row=e.target.closest('button.person[data-real="1"]');if(!row)return;e.preventDefault();notify('Opening conversation…',1000);openRealConversation(row.dataset.id).catch(err=>notify('Could not open conversation: '+(err?.message||'Please try again.')))});
+$('#list').addEventListener('click',e=>{const row=e.target.closest('button.person[data-real="1"]');if(!row)return;e.preventDefault();setView('chats');notify('Opening conversation…',1000);openRealConversation(row.dataset.id).catch(err=>notify('Could not open conversation: '+(err?.message||'Please try again.')))});
 
 document.addEventListener('submit',async e=>{
  if(e.target.id!=='composer')return;e.preventDefault();e.stopImmediatePropagation();
