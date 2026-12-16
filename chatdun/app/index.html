@@ -519,7 +519,7 @@ function setView(next){
 }
 all('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 all('.person').forEach(b=>b.addEventListener('click',()=>openChat(b.dataset.id)));
-one('#idrisAiEntry').addEventListener('click',()=>openIdrisAI().catch(error=>notify('Could not open IDRIS AI: '+(error?.message||'Please try again.'))));
+// IDRIS AI click handler is registered in its ES module below.
 one('#idrisAiBack').addEventListener('click',()=>{one('#idrisAiEntry').classList.remove('active');setView('chats')});
 // Legacy preview composer disabled; the authenticated Supabase handler owns message sending.
 one('#back').addEventListener('click',()=>{one('#workspace').classList.remove('mobileactive');one('#inbox').classList.add('mobileactive')});
@@ -1123,6 +1123,8 @@ async function openIdrisAI(){
  if(!aiLoaded){$('#idrisAiStatus').textContent='Connecting to IDRIS AI…';try{await loadIdrisAIConversation();$('#idrisAiStatus').textContent='● Ready to help'}catch(error){$('#idrisAiStatus').textContent='Could not load saved chat';notify('IDRIS AI history could not load: '+(error?.message||'Please try again.'))}}
  $('#idrisAiInput').focus();
 }
+// Keep this handler in the same ES module scope as openIdrisAI.
+$('#idrisAiEntry').addEventListener('click',()=>openIdrisAI().catch(error=>notify('Could not open IDRIS AI: '+(error?.message||'Please try again.'))));
 $('#idrisAiComposer').addEventListener('submit',async event=>{
  event.preventDefault();
  const input=$('#idrisAiInput'),prompt=input.value.trim(),button=$('#idrisAiSend');
