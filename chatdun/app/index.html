@@ -384,7 +384,7 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
  <section class="view chat active" id="view-chats">
   <div class="chathead"><button class="ico back" id="back" aria-label="Back" data-icon="back"></button><div class="avatar online" id="chatavatar">MJ</div><div class="chatperson"><strong id="chatname">Maya Johnson</strong><small id="chatstatus">● Available now</small></div><div class="grow"></div><button class="ico" id="callAudio" type="button" aria-label="Start audio call" title="Audio call" data-icon="calls" hidden></button><button class="ico" id="callVideo" type="button" aria-label="Start video call" title="Video call" data-icon="video" hidden></button><button class="ico" id="groupManage" type="button" aria-label="Manage group" title="Group members" data-icon="people" hidden></button><button class="ico" id="chatSafety" type="button" aria-label="Privacy and safety" title="Privacy and safety" data-icon="lock" hidden></button></div>
   <div class="messages" id="messages"><div class="day">TODAY · RECENTLY</div></div>
-  <div class="composerarea" id="composerArea"><div class="reply" id="reply"></div><form class="composer" id="composer"><button type="button" class="ico" id="attach" data-icon="plus" aria-label="Choose a photo"></button><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden><input id="message" autocomplete="off" placeholder="Write something meaningful…"><button type="button" class="ico voice-btn" id="voiceBtn" aria-label="Record voice message">●</button><button class="send" aria-label="Send" type="submit"><span data-icon="send"></span></button></form><div class="studio-transfer-progress" id="studioTransferProgress" hidden></div><button type="button" class="studio-transfer-next" id="studioTransferNextPart" hidden>Load next part</button><div class="recording-status" id="recordingStatus" aria-live="polite"></div><div class="hint">Enter to send · Use the mic for a voice note</div></div>
+  <div class="composerarea" id="composerArea"><div class="reply" id="reply"></div><form class="composer" id="composer"><button type="button" class="ico" id="attach" data-icon="plus" aria-label="Choose a photo"></button><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden><input id="message" autocomplete="off" placeholder="Write something meaningful…"><button type="button" class="ico voice-btn" id="voiceBtn" aria-label="Record voice message">●</button><button class="send" aria-label="Send" type="submit"><span data-icon="send"></span></button></form><div class="studio-transfer-progress" id="studioTransferProgress" hidden></div><button type="button" class="studio-transfer-next" id="studioTransferNextPart" hidden>Load next part</button><button type="button" class="studio-transfer-cancel-queue" id="studioTransferCancelQueue" hidden>Cancel transfer</button><div class="recording-status" id="recordingStatus" aria-live="polite"></div><div class="hint">Enter to send · Use the mic for a voice note</div></div>
  </section>
  <section class="view chat idris-ai-view" id="view-idris-ai">
   <div class="chathead">
@@ -1047,10 +1047,10 @@ function splitStudioTransferText(value,limit=3800){
  return parts;
 }
 function renderStudioTransferQueue(){
- const button=$('#studioTransferNextPart'),status=$('#studioTransferProgress');if(!button||!status)return;
+ const button=$('#studioTransferNextPart'),status=$('#studioTransferProgress'),cancel=$('#studioTransferCancelQueue');if(!button||!status)return;
  const q=readStudioTransferQueue();
- if(!q){button.hidden=true;status.hidden=true;return}
- button.hidden=false;status.hidden=false;
+ if(!q){button.hidden=true;status.hidden=true;if(cancel)cancel.hidden=true;return}
+ button.hidden=false;status.hidden=false;if(cancel)cancel.hidden=false;
  if(currentConversation!==q.conversationId){status.textContent='Long transfer paused. Open the selected conversation to continue.';button.textContent='Open original conversation';button.disabled=true;return}
  if(q.awaitingSend){status.textContent='Part '+(q.index+1)+' of '+q.chunks.length+' is in the composer. Send it before loading the next part.';button.textContent='Send current part first';button.disabled=true;return}
  if(q.index>=q.chunks.length){try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}button.hidden=true;status.hidden=true;return}
@@ -1127,14 +1127,18 @@ $('#studioTransferImageSend').addEventListener('click',async()=>{
  try{
   setView('chats');await openRealConversation(id);
   if(currentConversation!==id||blockedPeer)throw new Error('That conversation is unavailable or blocked.');
-  const file=studioTransferImageFile(payload.image),sent=await sendMediaMessage(file);
-  if(!sent)throw new Error('The image was not sent. Your draft is still available.');
-  const count=stageStudioTransferText(id,$('#studioTransferText').value.trim());
+  const file=studioTransferImageFile(payload.image),count=stageStudioTransferText(id,$('#studioTransferText').value.trim()),sent=await sendMediaMessage(file);
+  if(!sent)throw new Error('The image was not sent. Your text draft is still available.');
   try{localStorage.removeItem(STUDIO_TRANSFER_KEY)}catch{}
   $('#studioTransferDialog').classList.remove('open');
   notify('Image sent. '+(count>1?'Part 1 of '+count+' is ready as a text draft.':'Your text is ready as a draft.')+' Press Send when you are ready.');
  }catch(error){$('#studioTransferDialog').classList.add('open');notify(error?.message||'The image could not be sent.')}
  finally{button.disabled=false;button.textContent='Send image to this conversation'}
+});
+$('#studioTransferCancelQueue').addEventListener('click',()=>{
+ if(!confirm('Cancel the remaining parts of this CHATDUN transfer?'))return;
+ try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}
+ renderStudioTransferQueue();notify('Long transfer cancelled. Messages already sent remain in the conversation.');
 });
 $('#studioTransferNextPart').addEventListener('click',()=>{
  const q=readStudioTransferQueue();if(!q)return;
@@ -1641,6 +1645,7 @@ $('#callCamera').addEventListener('click',async()=>{if(!liveKitRoom)return;callC
 .studio-transfer-next{display:none;margin:4px 0 8px;padding:8px 11px;border:1px solid #5c58a2;border-radius:10px;background:#272747;color:#e5e0ff;font-size:11px;font-weight:700}
 .studio-transfer-next:not([hidden]){display:inline-flex}
 .studio-transfer-next:disabled{opacity:.55}
+.studio-transfer-cancel-queue{display:none;margin:4px 0 8px;padding:8px 11px;border:1px solid #6a4c58;border-radius:10px;background:#2b1c26;color:#f3c8d3;font-size:11px;font-weight:700}.studio-transfer-cancel-queue:not([hidden]){display:inline-flex}
 #studioTransferImageSend{background:#4b3fd6;color:white;border-color:#4b3fd6}
 </style>
 </body></html>
