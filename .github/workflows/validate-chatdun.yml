@@ -33,7 +33,9 @@ jobs:
 
           for (const [index, match] of scripts.entries()) {
             if (/\bsrc\s*=/.test(match[1])) continue;
-            const isModule = /\btype=["']module["']/.test(match[1]);
+            const type = match[1].match(/\btype=["']([^"']+)["']/i)?.[1]?.toLowerCase() || '';
+            if (type && !['module', 'text/javascript', 'application/javascript'].includes(type)) continue;
+            const isModule = type === 'module';
             const args = ['--check', isModule ? '--input-type=module' : '--input-type=commonjs'];
             const result = spawnSync(process.execPath, args, { input: match[2], encoding: 'utf8' });
             if (result.status !== 0) {
