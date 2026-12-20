@@ -448,7 +448,7 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
   <select id="studioTransferConversation"><option value="">Loading conversations…</option></select>
   <label for="studioTransferText">Editable message draft</label>
   <div id="studioTransferImagePreview" class="studio-transfer-image-preview" hidden></div>
-  <p class="studio-transfer-note" id="studioTransferNote">Long drafts are divided into safe-sized message parts. Each part stays a draft until you press Send.</p>
+  <p class="studio-transfer-note" id="studioTransferNote">Long drafts are divided into message parts of up to 3,800 characters. Line breaks become spaces because CHATDUN sends single-line messages. Each part stays a draft until you press Send.</p>
   <textarea id="studioTransferText" maxlength="60000" spellcheck="true"></textarea>
   <div class="studio-transfer-actions">
    <button type="button" class="studio-transfer-cancel" id="studioTransferDiscard">Discard draft</button>
@@ -1036,7 +1036,7 @@ const STUDIO_TRANSFER_KEY='idris-ai-studio-to-chatdun-v1';
 const STUDIO_TRANSFER_QUEUE_KEY='idris-ai-studio-transfer-queue-v1';
 function readStudioTransferQueue(){try{const q=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_QUEUE_KEY)||'null');return q&&Array.isArray(q.chunks)&&q.chunks.length&&typeof q.conversationId==='string'?q:null}catch{return null}}
 function splitStudioTransferText(value,limit=3800){
- let rest=String(value||''),parts=[];
+ let rest=String(value||'').replace(/\\s+/g,' ').trim(),parts=[];
  while(rest.length>limit){
   let cut=rest.lastIndexOf('\n',limit);
   if(cut<Math.floor(limit*.55))cut=rest.lastIndexOf(' ',limit);
@@ -1099,7 +1099,7 @@ function checkStudioTransfer(){
   const caption=document.createElement('span');caption.textContent='Optional image attachment · Nothing uploads until you choose Send image.';preview.append(caption);
  }
  preview.hidden=!imageOk;imageButton.hidden=!imageOk;imageButton.disabled=!rows.length||!imageOk;
- $('#studioTransferNote').textContent=imageOk?'Open as draft transfers the text only. Choose “Send image” to upload the image to the selected conversation; the text will remain a draft.':'Long drafts are divided into message parts of up to 3,800 characters. Each part stays a draft until you press Send.';
+ $('#studioTransferNote').textContent=imageOk?'Open as draft transfers the text only. Choose “Send image” to upload the image to the selected conversation; the text will remain a draft.':'Long drafts are divided into message parts of up to 3,800 characters. Line breaks become spaces because CHATDUN sends single-line messages. Each part stays a draft until you press Send.';
  $('#studioTransferDialog').classList.add('open');
  $('#studioTransferUse').disabled=!rows.length;
 }
