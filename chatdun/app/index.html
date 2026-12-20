@@ -384,7 +384,7 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
  <section class="view chat active" id="view-chats">
   <div class="chathead"><button class="ico back" id="back" aria-label="Back" data-icon="back"></button><div class="avatar online" id="chatavatar">MJ</div><div class="chatperson"><strong id="chatname">Maya Johnson</strong><small id="chatstatus">● Available now</small></div><div class="grow"></div><button class="ico" id="callAudio" type="button" aria-label="Start audio call" title="Audio call" data-icon="calls" hidden></button><button class="ico" id="callVideo" type="button" aria-label="Start video call" title="Video call" data-icon="video" hidden></button><button class="ico" id="groupManage" type="button" aria-label="Manage group" title="Group members" data-icon="people" hidden></button><button class="ico" id="chatSafety" type="button" aria-label="Privacy and safety" title="Privacy and safety" data-icon="lock" hidden></button></div>
   <div class="messages" id="messages"><div class="day">TODAY · RECENTLY</div></div>
-  <div class="composerarea" id="composerArea"><div class="reply" id="reply"></div><form class="composer" id="composer"><button type="button" class="ico" id="attach" data-icon="plus" aria-label="Choose a photo"></button><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden><input id="message" autocomplete="off" placeholder="Write something meaningful…"><button type="button" class="ico voice-btn" id="voiceBtn" aria-label="Record voice message">●</button><button class="send" aria-label="Send" type="submit"><span data-icon="send"></span></button></form><div class="recording-status" id="recordingStatus" aria-live="polite"></div><div class="hint">Enter to send · Use the mic for a voice note</div></div>
+  <div class="composerarea" id="composerArea"><div class="reply" id="reply"></div><form class="composer" id="composer"><button type="button" class="ico" id="attach" data-icon="plus" aria-label="Choose a photo"></button><input id="photoInput" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm" hidden><input id="message" autocomplete="off" placeholder="Write something meaningful…"><button type="button" class="ico voice-btn" id="voiceBtn" aria-label="Record voice message">●</button><button class="send" aria-label="Send" type="submit"><span data-icon="send"></span></button></form><div class="studio-transfer-progress" id="studioTransferProgress" hidden></div><button type="button" class="studio-transfer-next" id="studioTransferNextPart" hidden>Load next part</button><div class="recording-status" id="recordingStatus" aria-live="polite"></div><div class="hint">Enter to send · Use the mic for a voice note</div></div>
  </section>
  <section class="view chat idris-ai-view" id="view-idris-ai">
   <div class="chathead">
@@ -447,10 +447,13 @@ body:not(.chatdun-ready) .app,body:not(.chatdun-ready) .mobilebar{display:none!i
   <label for="studioTransferConversation">Choose a conversation</label>
   <select id="studioTransferConversation"><option value="">Loading conversations…</option></select>
   <label for="studioTransferText">Editable message draft</label>
-  <textarea id="studioTransferText" maxlength="30000" spellcheck="true"></textarea>
+  <div id="studioTransferImagePreview" class="studio-transfer-image-preview" hidden></div>
+  <p class="studio-transfer-note" id="studioTransferNote">Long drafts are divided into safe-sized message parts. Each part stays a draft until you press Send.</p>
+  <textarea id="studioTransferText" maxlength="60000" spellcheck="true"></textarea>
   <div class="studio-transfer-actions">
    <button type="button" class="studio-transfer-cancel" id="studioTransferDiscard">Discard draft</button>
    <button type="button" class="studio-transfer-use" id="studioTransferUse">Open as draft</button>
+   <button type="button" class="studio-transfer-use" id="studioTransferImageSend" hidden>Send image to this conversation</button>
   </div>
  </div>
 </div>
@@ -1028,21 +1031,80 @@ $('#privacyRead').addEventListener('click',()=>{activePrivacy.read_receipts=$('#
 
 
 
-/* Receive a reviewed IDRIS AI Studio handoff. Never auto-send. */
+/* IDRIS AI Studio handoff. Text is chunked to match CHATDUN's 4,000-character message limit. */
+const STUDIO_TRANSFER_KEY='idris-ai-studio-to-chatdun-v1';
+const STUDIO_TRANSFER_QUEUE_KEY='idris-ai-studio-transfer-queue-v1';
+function readStudioTransferQueue(){try{const q=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_QUEUE_KEY)||'null');return q&&Array.isArray(q.chunks)&&q.chunks.length&&typeof q.conversationId==='string'?q:null}catch{return null}}
+function splitStudioTransferText(value,limit=3800){
+ let rest=String(value||''),parts=[];
+ while(rest.length>limit){
+  let cut=rest.lastIndexOf('\n',limit);
+  if(cut<Math.floor(limit*.55))cut=rest.lastIndexOf(' ',limit);
+  if(cut<Math.floor(limit*.55))cut=limit;
+  parts.push(rest.slice(0,cut).trimEnd());rest=rest.slice(cut).trimStart();
+ }
+ if(rest)parts.push(rest);
+ return parts;
+}
+function renderStudioTransferQueue(){
+ const button=$('#studioTransferNextPart'),status=$('#studioTransferProgress');if(!button||!status)return;
+ const q=readStudioTransferQueue();
+ if(!q){button.hidden=true;status.hidden=true;return}
+ button.hidden=false;status.hidden=false;
+ if(currentConversation!==q.conversationId){status.textContent='Long transfer paused. Open the selected conversation to continue.';button.textContent='Open original conversation';button.disabled=true;return}
+ if(q.awaitingSend){status.textContent='Part '+(q.index+1)+' of '+q.chunks.length+' is in the composer. Send it before loading the next part.';button.textContent='Send current part first';button.disabled=true;return}
+ if(q.index>=q.chunks.length){try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}button.hidden=true;status.hidden=true;return}
+ status.textContent='Part '+(q.index+1)+' of '+q.chunks.length+' is ready to load. Each part is sent only when you press Send.';
+ button.textContent='Load next part';button.disabled=false;
+}
+function stageStudioTransferText(conversationId,text){
+ const parts=splitStudioTransferText(text);
+ if(!parts.length)throw new Error('There is no text to transfer.');
+ $('#message').value=parts[0];
+ if(parts.length>1){
+  localStorage.setItem(STUDIO_TRANSFER_QUEUE_KEY,JSON.stringify({source:'idris-ai-studio',conversationId,chunks:parts,index:0,awaitingSend:true}));
+ }else{try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}}
+ $('#message').focus();renderStudioTransferQueue();
+ return parts.length;
+}
+async function openStudioTextDraft(id,text){
+ setView('chats');await openRealConversation(id);
+ if(currentConversation!==id||blockedPeer)throw new Error('That conversation could not be opened for this transfer.');
+ return stageStudioTransferText(id,text);
+}
+function studioTransferImageFile(image){
+ const dataUrl=String(image?.dataUrl||'');
+ const match=dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+ if(!match)throw new Error('The attached image is not in a supported format.');
+ const binary=atob(match[2]);if(binary.length>20*1024*1024)throw new Error('The image is larger than CHATDUN allows.');
+ const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ const safeName=String(image?.name||'idris-ai-image.jpg').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,90);
+ return new File([bytes],safeName,{type:match[1]});
+}
 function checkStudioTransfer(){
  let payload=null;
- try{payload=JSON.parse(localStorage.getItem('idris-ai-studio-to-chatdun-v1')||'null')}catch{}
+ try{payload=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_KEY)||'null')}catch{}
  if(!payload||payload.source!=='idris-ai-studio'||typeof payload.text!=='string'||!payload.text.trim())return;
  const select=$('#studioTransferConversation');select.replaceChildren();
  const rows=[...$('#list').querySelectorAll('button.person[data-real="1"]')];
  if(!rows.length){const option=document.createElement('option');option.value='';option.textContent='Create or open a CHATDUN conversation first';select.append(option)}
  else rows.forEach(row=>{const option=document.createElement('option');option.value=row.dataset.id;option.textContent=row.querySelector('.personcopy strong')?.textContent||'CHATDUN conversation';select.append(option)});
- $('#studioTransferText').value=payload.text.slice(0,30000);
+ $('#studioTransferText').value=payload.text.slice(0,60000);
+ const preview=$('#studioTransferImagePreview'),imageButton=$('#studioTransferImageSend');
+ preview.replaceChildren();
+ const dataUrl=String(payload.image?.dataUrl||'');
+ const imageOk=/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)&&dataUrl.length<=4_200_000;
+ if(imageOk){
+  const img=document.createElement('img');img.src=dataUrl;img.alt='Image prepared in IDRIS AI Studio';preview.append(img);
+  const caption=document.createElement('span');caption.textContent='Optional image attachment · Nothing uploads until you choose Send image.';preview.append(caption);
+ }
+ preview.hidden=!imageOk;imageButton.hidden=!imageOk;imageButton.disabled=!rows.length||!imageOk;
+ $('#studioTransferNote').textContent=imageOk?'Open as draft transfers the text only. Choose “Send image” to upload the image to the selected conversation; the text will remain a draft.':'Long drafts are divided into message parts of up to 3,800 characters. Each part stays a draft until you press Send.';
  $('#studioTransferDialog').classList.add('open');
  $('#studioTransferUse').disabled=!rows.length;
 }
 $('#studioTransferDiscard').addEventListener('click',()=>{
- try{localStorage.removeItem('idris-ai-studio-to-chatdun-v1')}catch{}
+ try{localStorage.removeItem(STUDIO_TRANSFER_KEY)}catch{}
  $('#studioTransferDialog').classList.remove('open');
 });
 $('#studioTransferUse').addEventListener('click',async()=>{
@@ -1050,14 +1112,41 @@ $('#studioTransferUse').addEventListener('click',async()=>{
  if(!id||!text){notify('Choose a conversation and review the draft first.');return}
  button.disabled=true;button.textContent='Opening…';
  try{
-  $('#studioTransferDialog').classList.remove('open');setView('chats');
-  await openRealConversation(id);
-  $('#message').value=text;$('#message').focus();
-  try{localStorage.removeItem('idris-ai-studio-to-chatdun-v1')}catch{}
-  notify('Draft opened. Review it, then press Send when you are ready.');
+  const count=await openStudioTextDraft(id,text);
+  $('#studioTransferDialog').classList.remove('open');
+  try{localStorage.removeItem(STUDIO_TRANSFER_KEY)}catch{}
+  notify(count>1?'Part 1 of '+count+' is ready. Send it, then use Load next part.':'Draft opened. Review it, then press Send when you are ready.');
  }catch(error){$('#studioTransferDialog').classList.add('open');notify('Could not open that conversation: '+(error?.message||'Please try again.'))}
  finally{button.disabled=false;button.textContent='Open as draft'}
 });
+$('#studioTransferImageSend').addEventListener('click',async()=>{
+ const id=$('#studioTransferConversation').value,button=$('#studioTransferImageSend');
+ let payload=null;try{payload=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_KEY)||'null')}catch{}
+ if(!id||!payload?.image?.dataUrl){notify('Choose a conversation and a valid image first.');return}
+ button.disabled=true;button.textContent='Sending image…';
+ try{
+  setView('chats');await openRealConversation(id);
+  if(currentConversation!==id||blockedPeer)throw new Error('That conversation is unavailable or blocked.');
+  const file=studioTransferImageFile(payload.image),sent=await sendMediaMessage(file);
+  if(!sent)throw new Error('The image was not sent. Your draft is still available.');
+  const count=stageStudioTransferText(id,$('#studioTransferText').value.trim());
+  try{localStorage.removeItem(STUDIO_TRANSFER_KEY)}catch{}
+  $('#studioTransferDialog').classList.remove('open');
+  notify('Image sent. '+(count>1?'Part 1 of '+count+' is ready as a text draft.':'Your text is ready as a draft.')+' Press Send when you are ready.');
+ }catch(error){$('#studioTransferDialog').classList.add('open');notify(error?.message||'The image could not be sent.')}
+ finally{button.disabled=false;button.textContent='Send image to this conversation'}
+});
+$('#studioTransferNextPart').addEventListener('click',()=>{
+ const q=readStudioTransferQueue();if(!q)return;
+ if(currentConversation!==q.conversationId){notify('Open the original conversation to continue.');return}
+ if(q.awaitingSend){notify('Send the current part first.');return}
+ if($('#message').value.trim()){notify('Send or clear the current draft before loading the next part.');return}
+ if(q.index>=q.chunks.length){try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}renderStudioTransferQueue();return}
+ $('#message').value=q.chunks[q.index];q.awaitingSend=true;
+ try{localStorage.setItem(STUDIO_TRANSFER_QUEUE_KEY,JSON.stringify(q))}catch{}
+ renderStudioTransferQueue();$('#message').focus();
+});
+renderStudioTransferQueue();
 
 /* Native IDRIS AI conversation — authenticated gateway + per-user saved history. */
 let aiConversationId=null,aiConversationSaved=false,aiMessages=[],aiLoaded=false,aiBusy=false,aiLoadRun=0;
@@ -1208,6 +1297,13 @@ document.addEventListener('submit',async e=>{
  try{
   const {data,error}=await sb.from('chatdun_messages').insert({conversation_id:conversationId,sender_id:currentUser.id,body,message_type:'text'}).select().single();
   if(error)throw error;input.value='';
+  const transferQueue=readStudioTransferQueue();
+  if(transferQueue&&transferQueue.conversationId===conversationId&&transferQueue.awaitingSend&&transferQueue.chunks[transferQueue.index]===body){
+   transferQueue.index++;transferQueue.awaitingSend=false;
+   if(transferQueue.index>=transferQueue.chunks.length){try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}notify('All parts of the long transfer were sent.')}
+   else{try{localStorage.setItem(STUDIO_TRANSFER_QUEUE_KEY,JSON.stringify(transferQueue))}catch{}notify('Part '+transferQueue.index+' sent. Load the next part when ready.')}
+   renderStudioTransferQueue();
+  }
   if(currentConversation===conversationId)appendLiveMessage(data);
   await loadConversationList();
  }catch(err){notify('Message not sent: '+(err?.message||'Please try again.'))}
@@ -1220,7 +1316,7 @@ $('#message').addEventListener('input',()=>{
  clearTimeout(typingTimer);typingTimer=setTimeout(()=>{if(liveChannel)liveChannel.send({type:'broadcast',event:'typing',payload:{user_id:currentUser.id,display_name:'',typing:false}})},900);
 });
 async function sendMediaMessage(file){
- if(!file||!currentConversation||blockedPeer)return;
+ if(!file||!currentConversation||blockedPeer)return false;
  const isVideo=file.type.startsWith('video/'),isImage=file.type.startsWith('image/');
  if(!isVideo&&!isImage){notify('Choose a JPG, PNG, WebP, MP4 or WebM file.');return}
  const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
@@ -1236,8 +1332,8 @@ async function sendMediaMessage(file){
   const {data,error}=await sb.from('chatdun_messages').insert({conversation_id:conversationId,sender_id:currentUser.id,body:isVideo?'Video':'Photo',message_type:isVideo?'video':'image',media_path:mediaPath}).select().single();
   if(error)throw error;
   if(currentConversation===conversationId)appendLiveMessage(data);
-  await loadConversationList();notify(isVideo?'Video sent.':'Photo sent.');
- }catch(err){if(uploaded)await sb.storage.from('chatdun-chat-media').remove([mediaPath]);notify('Media not sent: '+(err?.message||'Please try again.'))}
+  await loadConversationList();notify(isVideo?'Video sent.':'Photo sent.');return true;
+ }catch(err){if(uploaded)await sb.storage.from('chatdun-chat-media').remove([mediaPath]);notify('Media not sent: '+(err?.message||'Please try again.'));return false}
  finally{button.disabled=false;$('#recordingStatus').textContent='';$('#photoInput').value=''}
 }
 $('#photoInput').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)sendMediaMessage(file)});
@@ -1534,4 +1630,16 @@ $('#callCamera').addEventListener('click',async()=>{if(!liveKitRoom)return;callC
   }
 })();
 </script>
+
+<style id="studio-transfer-upgrade-styles">
+.studio-transfer-image-preview{display:grid;gap:7px;margin:10px 0;padding:10px;border:1px solid #47556a;border-radius:13px;background:#101a27}
+.studio-transfer-image-preview[hidden]{display:none}
+.studio-transfer-image-preview img{display:block;max-width:100%;max-height:220px;object-fit:contain;border-radius:9px}
+.studio-transfer-image-preview span,.studio-transfer-note{color:#aebbd0;font-size:11px;line-height:1.5}
+.studio-transfer-progress{margin:8px 0 4px;color:#9baac1;font-size:10px;line-height:1.5}
+.studio-transfer-next{display:none;margin:4px 0 8px;padding:8px 11px;border:1px solid #5c58a2;border-radius:10px;background:#272747;color:#e5e0ff;font-size:11px;font-weight:700}
+.studio-transfer-next:not([hidden]){display:inline-flex}
+.studio-transfer-next:disabled{opacity:.55}
+#studioTransferImageSend{background:#4b3fd6;color:white;border-color:#4b3fd6}
+</style>
 </body></html>
