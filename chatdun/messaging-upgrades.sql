@@ -22,6 +22,7 @@ create table if not exists public.chatdun_message_reactions (
 create index if not exists chatdun_message_reactions_message_idx
   on public.chatdun_message_reactions(message_id);
 alter table public.chatdun_message_reactions enable row level security;
+alter table public.chatdun_message_reactions replica identity full;
 
 drop policy if exists "CHATDUN members read message reactions" on public.chatdun_message_reactions;
 create policy "CHATDUN members read message reactions"
