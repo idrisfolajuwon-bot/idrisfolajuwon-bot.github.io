@@ -1283,7 +1283,8 @@ async function openRealConversation(id){
   if(run===conversationOpenRun&&status==='SUBSCRIBED'&&activePrivacy.show_online){await channel.track({user_id:currentUser.id,display_name:currentProfile?.display_name||'CHATDUN member',online_at:new Date().toISOString()})}
  });
  liveChannel=channel;
- $$('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
+ renderStudioTransferQueue();
+ $('.person').forEach(b=>b.classList.toggle('active',b.dataset.id===id));
  if(innerWidth<=720){$('#inbox').classList.remove('mobileactive');$('#workspace').classList.add('mobileactive')}
 }
 
