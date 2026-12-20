@@ -1034,7 +1034,7 @@ $('#privacyRead').addEventListener('click',()=>{activePrivacy.read_receipts=$('#
 /* IDRIS AI Studio handoff. Text is chunked to match CHATDUN's 4,000-character message limit. */
 const STUDIO_TRANSFER_KEY='idris-ai-studio-to-chatdun-v1';
 const STUDIO_TRANSFER_QUEUE_KEY='idris-ai-studio-transfer-queue-v1';
-function readStudioTransferQueue(){try{const q=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_QUEUE_KEY)||'null');return q&&Array.isArray(q.chunks)&&q.chunks.length&&typeof q.conversationId==='string'?q:null}catch{return null}}
+function readStudioTransferQueue(){try{const q=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_QUEUE_KEY)||'null');return q&&Array.isArray(q.chunks)&&q.chunks.length&&typeof q.conversationId==='string'&&Number.isInteger(q.index)&&q.index>=0&&q.index<q.chunks.length&&q.chunks.every(part=>typeof part==='string'&&part.length<=3800)?q:null}catch{return null}}
 function splitStudioTransferText(value,limit=3800){
  let rest=String(value||'').replaceAll(String.fromCharCode(13),' ').replaceAll(String.fromCharCode(10),' ').replaceAll(String.fromCharCode(9),' ').split(' ').filter(Boolean).join(' '),parts=[];
  while(rest.length>limit){
@@ -1053,7 +1053,7 @@ function renderStudioTransferQueue(){
  button.hidden=false;status.hidden=false;if(cancel)cancel.hidden=false;
  if(currentConversation!==q.conversationId){status.textContent='Long transfer paused. Open the selected conversation to continue.';button.textContent='Open original conversation';button.disabled=true;return}
  if(q.awaitingSend){status.textContent='Part '+(q.index+1)+' of '+q.chunks.length+' is in the composer. Send it before loading the next part.';button.textContent='Send current part first';button.disabled=true;return}
- if(q.index>=q.chunks.length){try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}button.hidden=true;status.hidden=true;return}
+ if(q.index>=q.chunks.length){try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}button.hidden=true;status.hidden=true;if(cancel)cancel.hidden=true;return}
  status.textContent='Part '+(q.index+1)+' of '+q.chunks.length+' is ready to load. Each part is sent only when you press Send.';
  button.textContent='Load next part';button.disabled=false;
 }
@@ -1323,10 +1323,10 @@ $('#message').addEventListener('input',()=>{
 async function sendMediaMessage(file){
  if(!file||!currentConversation||blockedPeer)return false;
  const isVideo=file.type.startsWith('video/'),isImage=file.type.startsWith('image/');
- if(!isVideo&&!isImage){notify('Choose a JPG, PNG, WebP, MP4 or WebM file.');return}
+ if(!isVideo&&!isImage){notify('Choose a JPG, PNG, WebP, MP4 or WebM file.');return false}
  const allowed=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
- if(!allowed.includes(file.type)){notify('That media format is not supported.');return}
- if(file.size>20*1024*1024){notify('Media must be 20 MB or smaller.');return}
+ if(!allowed.includes(file.type)){notify('That media format is not supported.');return false}
+ if(file.size>20*1024*1024){notify('Media must be 20 MB or smaller.');return false}
  const conversationId=currentConversation,button=$('#attach');button.disabled=true;$('#recordingStatus').textContent='Uploading '+(isVideo?'video':'photo')+'…';
  const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/webm':'webm'})[file.type];
  const mediaPath=conversationId+'/'+currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
