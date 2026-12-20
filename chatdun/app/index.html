@@ -1082,9 +1082,9 @@ function appendLiveMessage(m){
  const link=document.createElement('a');link.className='document-download';link.textContent='Download';link.href='#';link.setAttribute('aria-label','Download '+name.textContent);
  link.addEventListener('click',async event=>{
   event.preventDefault();link.textContent='Preparing…';link.setAttribute('aria-busy','true');
-  try{const {data,error}=await sb.storage.from('chatdun-documents').createSignedUrl(m.media_path,3600,{download:String(m.body||'document').replace(/[\\/\\\\]/g,'_')});if(error)throw error;window.open(data.signedUrl,'_blank','noopener,noreferrer');}
-  catch(err){notify('Could not download document: '+(err?.message||'Please try again.'))}
-  finally{link.textContent='Download';link.removeAttribute('aria-busy')}
+  try{const {data,error}=await sb.storage.from('chatdun-documents').createSignedUrl(m.media_path,3600,{download:String(m.body||'document').replace(/[\\/\\\\]/g,'_')});if(error)throw error;link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open document';notify('Document link ready. Tap Open document to download.');}
+  catch(err){notify('Could not prepare document download: '+(err?.message||'Please try again.'))}
+  finally{link.removeAttribute('aria-busy')}
  });
  bubble.append(icon,details,link);
 }else{bubble.textContent=m.body||'Message'}
@@ -1456,7 +1456,7 @@ async function sendMediaMessage(file){
  };
  const extension=(file.name||'').split('.').pop().toLowerCase();
  const extensionTypes={pdf:'application/pdf',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',txt:'text/plain',csv:'text/csv'};
- const mime=file.type||extensionTypes[extension]||'';
+ const mime=docTypes[file.type]?file.type:(extensionTypes[extension]||file.type||'');
  const isDocument=!!docTypes[mime]||!!extensionTypes[extension];
  const isVideo=file.type.startsWith('video/'),isImage=file.type.startsWith('image/');
  const allowedMedia=['image/jpeg','image/png','image/webp','video/mp4','video/webm'];
