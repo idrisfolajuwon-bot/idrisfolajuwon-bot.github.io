@@ -1036,7 +1036,7 @@ const STUDIO_TRANSFER_KEY='idris-ai-studio-to-chatdun-v1';
 const STUDIO_TRANSFER_QUEUE_KEY='idris-ai-studio-transfer-queue-v1';
 function readStudioTransferQueue(){try{const q=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_QUEUE_KEY)||'null');return q&&Array.isArray(q.chunks)&&q.chunks.length&&typeof q.conversationId==='string'?q:null}catch{return null}}
 function splitStudioTransferText(value,limit=3800){
- let rest=String(value||'').replace(/\\s+/g,' ').trim(),parts=[];
+ let rest=String(value||'').replaceAll(String.fromCharCode(13),' ').replaceAll(String.fromCharCode(10),' ').replaceAll(String.fromCharCode(9),' ').split(' ').filter(Boolean).join(' '),parts=[];
  while(rest.length>limit){
   let cut=rest.lastIndexOf('\n',limit);
   if(cut<Math.floor(limit*.55))cut=rest.lastIndexOf(' ',limit);
