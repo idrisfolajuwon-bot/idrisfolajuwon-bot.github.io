@@ -1081,8 +1081,9 @@ function appendLiveMessage(m){
  details.append(name,meta);
  const link=document.createElement('a');link.className='document-download';link.textContent='Download';link.href='#';link.setAttribute('aria-label','Download '+name.textContent);
  link.addEventListener('click',async event=>{
+  if(link.dataset.ready==='true'&&link.href!=='#')return;
   event.preventDefault();link.textContent='Preparing…';link.setAttribute('aria-busy','true');
-  try{const {data,error}=await sb.storage.from('chatdun-documents').createSignedUrl(m.media_path,3600,{download:String(m.body||'document').replace(/[\\/\\\\]/g,'_')});if(error)throw error;link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open document';notify('Document link ready. Tap Open document to download.');}
+  try{const {data,error}=await sb.storage.from('chatdun-documents').createSignedUrl(m.media_path,3600,{download:String(m.body||'document').replace(/[\\/\\\\]/g,'_')});if(error)throw error;link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';link.dataset.ready='true';link.textContent='Open document';notify('Document link ready. Tap Open document to download.');}
   catch(err){notify('Could not prepare document download: '+(err?.message||'Please try again.'))}
   finally{link.removeAttribute('aria-busy')}
  });
