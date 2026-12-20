@@ -1034,7 +1034,7 @@ $('#privacyRead').addEventListener('click',()=>{activePrivacy.read_receipts=$('#
 /* IDRIS AI Studio handoff. Text is chunked to match CHATDUN's 4,000-character message limit. */
 const STUDIO_TRANSFER_KEY='idris-ai-studio-to-chatdun-v1';
 const STUDIO_TRANSFER_QUEUE_KEY='idris-ai-studio-transfer-queue-v1';
-function readStudioTransferQueue(){try{const q=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_QUEUE_KEY)||'null');return q&&Array.isArray(q.chunks)&&q.chunks.length&&typeof q.conversationId==='string'&&Number.isInteger(q.index)&&q.index>=0&&q.index<q.chunks.length&&q.chunks.every(part=>typeof part==='string'&&part.length<=3800)?q:null}catch{return null}}
+function readStudioTransferQueue(){try{const q=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_QUEUE_KEY)||'null');if(q&&Number.isFinite(q.createdAt)&&Date.now()-q.createdAt>86400000){localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY);return null}return q&&Array.isArray(q.chunks)&&q.chunks.length&&typeof q.conversationId==='string'&&Number.isInteger(q.index)&&q.index>=0&&q.index<q.chunks.length&&q.chunks.every(part=>typeof part==='string'&&part.length<=3800)?q:null}catch{return null}}
 function splitStudioTransferText(value,limit=3800){
  let rest=String(value||'').replaceAll(String.fromCharCode(13),' ').replaceAll(String.fromCharCode(10),' ').replaceAll(String.fromCharCode(9),' ').split(' ').filter(Boolean).join(' '),parts=[];
  while(rest.length>limit){
@@ -1062,7 +1062,7 @@ function stageStudioTransferText(conversationId,text){
  if(!parts.length)throw new Error('There is no text to transfer.');
  $('#message').value=parts[0];
  if(parts.length>1){
-  localStorage.setItem(STUDIO_TRANSFER_QUEUE_KEY,JSON.stringify({source:'idris-ai-studio',conversationId,chunks:parts,index:0,awaitingSend:true}));
+  localStorage.setItem(STUDIO_TRANSFER_QUEUE_KEY,JSON.stringify({source:'idris-ai-studio',conversationId,chunks:parts,index:0,awaitingSend:true,createdAt:Date.now()}));
  }else{try{localStorage.removeItem(STUDIO_TRANSFER_QUEUE_KEY)}catch{}}
  $('#message').focus();renderStudioTransferQueue();
  return parts.length;
@@ -1085,6 +1085,7 @@ function checkStudioTransfer(){
  let payload=null;
  try{payload=JSON.parse(localStorage.getItem(STUDIO_TRANSFER_KEY)||'null')}catch{}
  if(!payload||payload.source!=='idris-ai-studio'||typeof payload.text!=='string'||!payload.text.trim())return;
+ if(Number.isFinite(payload.createdAt)&&Date.now()-payload.createdAt>86400000){try{localStorage.removeItem(STUDIO_TRANSFER_KEY)}catch{}notify('This pending IDRIS transfer expired. Prepare it again from Studio.');return;}
  const select=$('#studioTransferConversation');select.replaceChildren();
  const rows=[...$('#list').querySelectorAll('button.person[data-real="1"]')];
  if(!rows.length){const option=document.createElement('option');option.value='';option.textContent='Create or open a CHATDUN conversation first';select.append(option)}
