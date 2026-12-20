@@ -1,0 +1,52 @@
+name: Validate CHATDUN app scripts
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'chatdun/app/index.html'
+      - '.github/workflows/validate-chatdun.yml'
+  pull_request:
+    paths:
+      - 'chatdun/app/index.html'
+      - '.github/workflows/validate-chatdun.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate inline JavaScript
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { spawnSync } from 'node:child_process';
+
+          const html = readFileSync('chatdun/app/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          let checked = 0;
+
+          for (const [index, match] of scripts.entries()) {
+            if (/\\bsrc\\s*=/.test(match[1])) continue;
+            const isModule = /\\btype=["']module["']/.test(match[1]);
+            const args = ['--check', isModule ? '--input-type=module' : '--input-type=commonjs'];
+            const result = spawnSync(process.execPath, args, { input: match[2], encoding: 'utf8' });
+            if (result.status !== 0) {
+              console.error('Inline script ' + (index + 1) + ' failed syntax validation.');
+              console.error(result.stderr || result.stdout || 'Unknown Node.js syntax error.');
+              process.exit(1);
+            }
+            checked++;
+          }
+
+          if (!checked) {
+            console.error('No inline scripts were found to validate.');
+            process.exit(1);
+          }
+          console.log('Validated ' + checked + ' inline CHATDUN script(s).');
+          NODE
